@@ -1,0 +1,20 @@
+# The ACTIVE run's own interpreter, /opt/riskpoint-active in the image (see Dockerfile).
+[project]
+name = "riskpoint-active"
+version = "0"
+requires-python = ">=3.14"
+dependencies = ["pydantic==2.13.4"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+# An engine's run.py imports its own folder's modules, as its script directory is on sys.path.
+src = ["src", "src/raptor"]
+
+[tool.pyrefly]
+project-includes = ["src"]
+search-path = ["src", "src/raptor"]
+python-interpreter-path = ".venv/bin/python"

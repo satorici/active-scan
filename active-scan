@@ -1,0 +1,6 @@
+#!/bin/sh
+# Lays the baked sources out beside the run, so output/ lands in the working directory as on Satori.
+set -eu
+mkdir -p active
+cp -r /opt/riskpoint-active/src/. active/
+exec /opt/riskpoint-active/.venv/bin/python active/pipeline.py "$@"

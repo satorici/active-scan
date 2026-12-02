@@ -1,0 +1,48 @@
+# scan.sh drives this: it sets WORK and the scan's inputs, and starts juice only for --juice.
+name: riskpoint-active
+
+services:
+  scan:
+    image: ${IMAGE:-riskpoint-active}
+    build: .
+    pull_policy: never
+    platform: linux/amd64
+    cpus: 4
+    mem_limit: 8g
+    volumes:
+      - ${WORK:?}:/data:Z
+    environment:
+      - OPENROUTER
+      - HOST
+      - MODEL
+      - ORDER
+      - TEMPERATURE
+      - ENGINE_TIMEOUT_SECONDS
+      - BUDGET_USD
+      - LLM_ZDR
+    command: sh -c 'cd /data && exec /opt/riskpoint-active/.venv/bin/python active/pipeline.py'
+    networks: [trial]
+
+  # A local target. Strix has crashed it mid-scan, hence the restart.
+  juice:
+    image: docker.io/bkimminich/juice-shop:v17.1.1
+    profiles: [juice]
+    restart: always
+    networks: [trial]
+    # The image has no shell or curl; node's fetch is the only way to probe it.
+    healthcheck:
+      test:
+        [
+          'CMD',
+          '/nodejs/bin/node',
+          '-e',
+          "fetch('http://localhost:3000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+        ]
+      interval: 3s
+      retries: 40
+
+networks:
+  trial:
+    ipam:
+      # RAPTOR refuses non-global addresses, and 11/8 counts as global.
+      config: [{ subnet: 11.88.0.0/24 }]

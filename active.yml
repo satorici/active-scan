@@ -1,0 +1,5 @@
+settings:
+  redacted: [OPENROUTER]
+active:
+  run:
+    - OPENROUTER=${{OPENROUTER}} active-scan
