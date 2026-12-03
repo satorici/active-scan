@@ -14,7 +14,8 @@ Usage: OPENROUTER=… scan.sh --model MODEL [options] (URL | --juice)
   --minutes N          timeout per engine, in minutes (default: 360)
   --budget USD         LLM spend for the whole scan (default: 10)
   --temperature T      Strix's temperature (default: the model's own)
-  --zdr                ask OpenRouter for zero data retention (Strix only)
+  --zdr                ask OpenRouter for zero data retention, for every engine
+  --provider SLUG      pin every LLM call to one OpenRouter provider, no fallback (e.g. amazon-bedrock/us)
   --image IMAGE        built from ./Dockerfile when absent (default: $ACTIVE_IMAGE, else riskpoint-active)
   --out DIR            where output/ is copied (default: ./active-<timestamp>)
 EOF
@@ -22,7 +23,7 @@ EOF
 }
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-model="" engines="strix" minutes=360 budget=10 temperature="" zdr="" juice="" host=""
+model="" engines="strix" minutes=360 budget=10 temperature="" zdr="" provider="" juice="" host=""
 image="${ACTIVE_IMAGE:-riskpoint-active}"
 out="$PWD/active-$(date +%Y%m%d-%H%M%S)"
 
@@ -35,6 +36,7 @@ while (($#)); do
 		--budget) budget="$2"; shift 2 ;;
 		--temperature) temperature="$2"; shift 2 ;;
 		--zdr) zdr=1; shift ;;
+		--provider) provider="$2"; shift 2 ;;
 		--image) image="$2"; shift 2 ;;
 		--out) out="$2"; shift 2 ;;
 		-h | --help) usage 0 ;;
@@ -56,6 +58,7 @@ done
 export OPENROUTER IMAGE="$image" HOST="$host" MODEL="$model" ORDER="$engines"
 export TEMPERATURE="$temperature" ENGINE_TIMEOUT_SECONDS="$((minutes * 60))" BUDGET_USD="$budget"
 [[ -z $zdr ]] || export LLM_ZDR=1
+[[ -z $provider ]] || export PROVIDER="$provider"
 WORK="$(mktemp -d)"
 export WORK
 compose() { docker compose -f "$here/compose.yml" --profile juice "$@"; }

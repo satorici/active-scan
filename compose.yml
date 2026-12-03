@@ -20,6 +20,7 @@ services:
       - ENGINE_TIMEOUT_SECONDS
       - BUDGET_USD
       - LLM_ZDR
+      - PROVIDER
     command: sh -c 'cd /data && exec /opt/riskpoint-active/.venv/bin/python active/pipeline.py'
     networks: [trial]
 
