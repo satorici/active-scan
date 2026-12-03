@@ -6,7 +6,7 @@ FROM golang:1.26.10 AS xalgorix
 ARG XALGORIX_COMMIT=dcfbfa4407297617dee0269ea9d07749f7f6e3ec
 WORKDIR /src
 RUN git init -q . \
-    && git fetch -q --depth 1 https://github.com/satoridev01/xalgorix.git "$XALGORIX_COMMIT" \
+    && git fetch -q --depth 1 https://github.com/satorici/xalgorix.git "$XALGORIX_COMMIT" \
     && git checkout -q FETCH_HEAD \
     && CGO_ENABLED=0 GOTOOLCHAIN=local go build -o /xalgorix ./cmd/xalgorix
 
