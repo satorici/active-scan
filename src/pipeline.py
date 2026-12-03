@@ -84,14 +84,31 @@ def engine_budget(total: float, spent: float, remaining: list[str]) -> float:
     return left * ENGINE_WEIGHT[remaining[0]] / sum(ENGINE_WEIGHT[engine] for engine in remaining)
 
 
-def model_refusal(model: str) -> str | None:
-    """Why OpenRouter will not serve the model, asked once up front: Xalgorix would otherwise retry
-    a refused model until its whole clock ran out."""
+def provider_routing() -> dict[str, Any] | None:
+    """OpenRouter's `provider` request field for PROVIDER (a slug, pinned with no fallback) and
+    LLM_ZDR; None when neither is set, so request bodies stay as they are."""
+    routing: dict[str, Any] = {}
+    if slug := os.environ.get("PROVIDER"):
+        routing |= {"only": [slug], "allow_fallbacks": False}
+    if os.environ.get("LLM_ZDR") == "1":
+        routing["zdr"] = True
+    return routing or None
+
+
+def model_refusal(model: str, provider: dict[str, Any] | None) -> str | None:
+    """Why OpenRouter will not serve the model, asked once up front, through the same provider
+    routing the engines use: Xalgorix would otherwise retry a refused model until its whole clock
+    ran out."""
+    body: dict[str, Any] = {
+        "model": model,
+        "max_tokens": 1,
+        "messages": [{"role": "user", "content": "ping"}],
+    }
+    if provider:
+        body["provider"] = provider
     request = urllib.request.Request(
         f"{LLM_API_BASE}/chat/completions",
-        data=json.dumps(
-            {"model": model, "max_tokens": 1, "messages": [{"role": "user", "content": "ping"}]}
-        ).encode(),
+        data=json.dumps(body).encode(),
         headers={
             "Authorization": f"Bearer {os.environ['OPENROUTER']}",
             "Content-Type": "application/json",
@@ -132,7 +149,10 @@ def main() -> int:
     stages = 0
     spent = 0.0
     price = model_price(model)
-    refused = model_refusal(model) or (None if price else "OpenRouter lists no price for the model")
+    provider = provider_routing()
+    refused = model_refusal(model, provider) or (
+        None if price else "OpenRouter lists no price for the model"
+    )
     if refused or not price:
         summary["engines"] = [
             {"engine": engine, "status": "failed", "error": refused} for engine in order
@@ -157,6 +177,8 @@ def main() -> int:
             "PRICE_OUTPUT_PER_MTOK": str(price[1]),
             **engine_environment(engine, seconds),
         }
+        if provider:
+            environment["OPENROUTER_PROVIDER"] = json.dumps(provider, separators=(",", ":"))
         print(f"[pipeline] {engine}: start", flush=True)
         started = time.monotonic()
         # 124 when it ran out of time.
