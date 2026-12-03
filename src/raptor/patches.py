@@ -21,8 +21,11 @@ REPO = Path("/opt/raptor-active-scan")
 MAX_RESPONSE_TOKENS = 8192
 LLM_REQUEST_TIMEOUT_SECONDS = 180
 # Context and output limits. Unknown routes fail closed rather than inherit RAPTOR's defaults.
+# Each is the smallest across the model's OpenRouter endpoints, so it holds wherever a call routes.
 MODEL_LIMITS = {
     "z-ai/glm-5.3-flash": {"max_context": 1_048_575, "max_output": 131_072, "rpm": 500},
+    "amazon/ergo-1.0": {"max_context": 262_144, "max_output": 32_768, "rpm": 500},
+    "moonshotai/kimi-k3.1-pro": {"max_context": 1_048_576, "max_output": 128_000, "rpm": 500},
 }
 # The share of MAX_SECONDS the scan's own HTTP may use. RAPTOR's max_seconds_per_scan only gates
 # LLM calls, and an interrupted scan saves nothing; the rest is left to write the report.
