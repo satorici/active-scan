@@ -223,6 +223,8 @@ def main() -> int:
         "XALGORIX_NOTIFY_SCAN_COMPLETE": "false",
         "XALGORIX_FINDINGS_JSON": str(scratch / "xalgorix-findings.json"),
     }
+    if provider := os.environ.get("OPENROUTER_PROVIDER"):
+        environment["XALGORIX_OPENROUTER_PROVIDER"] = provider
 
     if prior is not None:
         harness.write_json(state_handoff, prior.model_dump())
