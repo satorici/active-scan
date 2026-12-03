@@ -203,6 +203,9 @@ def main() -> int:
         "COLUMNS": "200",
         **({"STRIX_TEMPERATURE": temperature} if temperature else {}),
     }
+    if provider := os.environ.get("OPENROUTER_PROVIDER"):
+        # Strix merges LLM_EXTRA_BODY into every request body.
+        environment["LLM_EXTRA_BODY"] = json.dumps({"provider": json.loads(provider)})
 
     workspace_args: list[str] = []
     if prior is not None:
