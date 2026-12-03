@@ -5,6 +5,7 @@ Each function stands in for one flag our RAPTOR fork could grow; once it has it,
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import time
@@ -37,6 +38,8 @@ def install(
 ) -> tuple[Any, dict[str, bool]]:
     """Every patch, the pinned client first: the others wrap it or need RAPTOR on the path.
     Returns the client and whether the HTTP deadline was reached, for the run's stats."""
+    if provider := os.environ.get("OPENROUTER_PROVIDER"):
+        add_provider_routing(json.loads(provider))
     client = pin_client(model, max_seconds, max_calls)
     if prior is not None:
         add_prompt_suffix(client, prior[0])
@@ -92,6 +95,20 @@ def pin_client(model: str, max_seconds: int, max_calls: int) -> Any:
         raise RuntimeError("RAPTOR could not construct the pinned OpenRouter client")
     factory.get_client = lambda *unused_args, **unused_kwargs: client
     return client
+
+
+def add_provider_routing(provider: dict[str, Any]) -> None:
+    """For --provider and --zdr: OpenRouter's `provider` field on every chat completion. Patched
+    on the SDK class, so it covers direct calls and instructor's wrapped client alike."""
+    from openai.resources.chat.completions import Completions
+
+    original = Completions.create
+
+    def create(self: Any, *args: Any, **kwargs: Any) -> Any:
+        extra_body = {"provider": provider, **(kwargs.get("extra_body") or {})}
+        return original(self, *args, **{**kwargs, "extra_body": extra_body})
+
+    Completions.create = create
 
 
 def add_prompt_suffix(client: Any, suffix: str) -> None:
