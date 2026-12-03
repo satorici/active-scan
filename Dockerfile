@@ -3,7 +3,7 @@
 # Build for linux/amd64.
 
 FROM golang:1.26.10 AS xalgorix
-ARG XALGORIX_COMMIT=dcfbfa4407297617dee0269ea9d07749f7f6e3ec
+ARG XALGORIX_COMMIT=8136133fe44721507e228623db7f6ef9ef20812d
 WORKDIR /src
 RUN git init -q . \
     && git fetch -q --depth 1 https://github.com/satorici/xalgorix.git "$XALGORIX_COMMIT" \
