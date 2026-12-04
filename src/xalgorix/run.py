@@ -91,6 +91,8 @@ def parse_log(log: str) -> dict:
     else:
         total_tokens = 0
 
+    spend = re.search(r"LLM spend this scan: \$([\d.]+)", log)
+
     if not finish_reason:
         completion = "missing"
     elif re.search(
@@ -145,6 +147,7 @@ def parse_log(log: str) -> dict:
         "finish_reason": finish_reason[:2048],
         "iterations": iterations,
         "total_tokens": total_tokens,
+        "spent_usd": float(spend.group(1)) if spend else None,
         "tool_calls": tool_calls,
         "vulns": vulns,
     }
@@ -188,10 +191,6 @@ def main() -> int:
         "duration_seconds": int(os.environ["MAX_DURATION"]),
     }
     wall_timeout = int(os.environ["WALL_TIMEOUT"])
-    # No dollar cap: its token cap at the dearest output price holds the share whatever the mix.
-    max_tokens = int(
-        float(os.environ["BUDGET_USD"]) * 1e6 / float(os.environ["PRICE_OUTPUT_PER_MTOK"])
-    )
     os.environ["PATH"] = f"{BINARY.parent}:{os.environ.get('PATH', '')}"
 
     scratch = Path(tempfile.mkdtemp())
@@ -220,7 +219,11 @@ def main() -> int:
         "XALGORIX_MAX_ITERATIONS": str(limits["iterations"]),
         "XALGORIX_MAX_DURATION": str(limits["duration_seconds"]),
         "XALGORIX_MAX_TOOL_CALLS": str(limits["tool_calls"]),
-        "XALGORIX_MAX_TOKENS": str(max(1, min(100_000_000, max_tokens))),
+        # Spend is what OpenRouter reports per response, caching included; a response without a
+        # reported cost is priced from its tokens at the model's dearest provider.
+        "XALGORIX_MAX_COST_USD": os.environ["BUDGET_USD"],
+        "XALGORIX_PRICE_INPUT_PER_MTOK": os.environ["PRICE_INPUT_PER_MTOK"],
+        "XALGORIX_PRICE_OUTPUT_PER_MTOK": os.environ["PRICE_OUTPUT_PER_MTOK"],
         "XALGORIX_MAX_INSTANCES": "1",
         "XALGORIX_RATE_RPS": "1",
         "XALGORIX_RATE_BURST": "2",
@@ -270,6 +273,7 @@ def main() -> int:
     }
     attach_details(scan["vulns"], scratch / "xalgorix-findings.json")
     harness.write_json(output / "scan.json", scan)
+    harness.write_json(output / "spent-usd.json", scan["spent_usd"])
     reports = sorted(path for path in state.glob("*.pdf") if path.is_file())
     if reports:
         shutil.copyfile(reports[0], output / "report.pdf")
