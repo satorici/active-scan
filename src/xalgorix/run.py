@@ -207,6 +207,10 @@ def main() -> int:
         "XALGORIX_LLM": f"custom/{model}",
         "XALGORIX_API_KEY": os.environ["OPENROUTER"],
         "XALGORIX_API_BASE": os.environ["LLM_API_BASE"],
+        # Tools go in the request's `tools` array and come back as `tool_calls`. On its default
+        # channel Xalgorix expects calls as its own XML inside the reply text, which models not
+        # trained on that dialect (amazon/ergo-1.0) answer in prose until the no-tool abort.
+        "XALGORIX_NATIVE_TOOL_CALLS": "true",
         "XALGORIX_USE_PROXY": "false",
         "XALGORIX_PROXY_REQUIRED": "false",
         "XALGORIX_ALLOW_AUTO_INSTALL": "false",
